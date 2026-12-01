@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-30 11:05 UTC",
+  "updated": "2026-12-01 11:05 UTC",
   "teams": [
     {
       "id": "atl",
@@ -699,7 +699,6 @@
         "Jonas Aidoo",
         "Ace Bailey",
         "Mo Bamba",
-        "Tony Bradley",
         "Kobe Bufkin",
         "Isaiah Collier",
         "Kyle Filipowski",
@@ -713,7 +712,8 @@
         "Jusuf Nurkic",
         "Josh Okogie",
         "Darryn Peterson",
-        "Brice Sensabaugh"
+        "Brice Sensabaugh",
+        "Cam Thomas"
       ],
       "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/26/roster"
     },

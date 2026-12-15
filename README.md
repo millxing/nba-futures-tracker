@@ -9,9 +9,9 @@ Site lives in `docs/` (GitHub Pages source). Snapshots are taken by GitHub
 Actions (`.github/workflows/snapshot.yml`), which fetches prices, rebuilds the
 JSON, commits, and pushes — Pages redeploys automatically. No manual steps.
 
-Polymarket prices come from Polymarket's (polymarket.com) CLOB `prices-history` endpoint:
-the last trade at or before 6:00 AM ET. That also means snapshots can be taken
-retroactively for any past date.
+Polymarket snapshots use the [Data API v2 price history](https://docs.polymarket.com/market-data/prices-order-books)
+with `asOf` set to 6:00 AM ET. Each row records the latest available observation
+at or before that time and its age in seconds. This also works for past dates.
 
 ## Manual usage
 

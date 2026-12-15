@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Fetch Kalshi and Polymarket NBA futures snapshots and write it to snapshots/ as CSV.
 
-Polymarket prices come from the CLOB prices-history endpoint, so a snapshot can be taken
-for any past timestamp (the last trade price at or before the target time).
+Polymarket prices come from the Data API v2 prices-history endpoint, so a snapshot can be taken
+for any past timestamp (the last observed price at or before the target time).
 
 Usage:
   python3 scripts/snapshot.py                     # snapshot at the most recent 6:00 AM ET
@@ -32,7 +32,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 SNAPSHOT_DIR = ROOT / "snapshots"
 GAMMA = "https://gamma-api.polymarket.com"
-CLOB = "https://clob.polymarket.com"
+PRICE_HISTORY = "https://data-api.polymarket.com/v2/prices-history"
 EASTERN = ZoneInfo("America/New_York")
 SNAPSHOT_HOUR = 6  # 6:00 AM ET
 
@@ -109,22 +109,20 @@ def fetch_event(slug: str, target_epoch: int) -> list[dict[str, Any]]:
 
 
 def fetch_history(token: str, target_epoch: int) -> tuple[str, dict[str, Any] | None, str | None]:
-    """Last trade price at or before target. Widening windows / coarser fidelity."""
-    received_response = False
-    last_error: str | None = None
-    for seconds, fidelity in ((3600, 1), (86400, 15), (7 * 86400, 60), (30 * 86400, 180)):
-        try:
-            payload = request_json(f"{CLOB}/prices-history", {
-                "market": token, "startTs": target_epoch - seconds, "endTs": target_epoch, "fidelity": fidelity,
-            })
-            received_response = True
-            eligible = [p for p in payload.get("history", []) if int(p.get("t", 0)) <= target_epoch]
-            point = max(eligible, key=lambda item: int(item.get("t", 0)), default=None)
-            if point:
-                return token, point, None
-        except RuntimeError as error:
-            last_error = str(error)
-    return token, None, None if received_response else last_error
+    """Get the last observation at or before the target, in Unix seconds."""
+    try:
+        payload = request_json(PRICE_HISTORY, {"tokenId": token, "asOf": target_epoch})
+    except RuntimeError as error:
+        return token, None, str(error)
+    points = payload["data"]
+    if points == []:
+        return token, None, None
+    point, = points
+    observed = int(point["timestamp"])
+    price = float(point["price"])
+    if not 0 < observed <= target_epoch or not 0 <= price <= 1:
+        raise ValueError(f"Invalid Polymarket observation for {token}: {point}")
+    return token, {"t": observed, "p": price}, None
 
 
 def snapshot_path(snapshot: datetime) -> Path:
@@ -149,16 +147,16 @@ def take_snapshot(snapshot: datetime) -> Path | None:
         raise RuntimeError("No open markets found at target time; nothing written.")
 
     history: dict[str, dict[str, Any] | None] = {}
-    errors: set[str] = set()
+    errors: list[str] = []
     with ThreadPoolExecutor(max_workers=12) as pool:
         futures = [pool.submit(fetch_history, str(m["_yes_token"]), target_epoch) for m in market_list]
         for future in as_completed(futures):
             token, point, error = future.result()
             history[token] = point
             if error:
-                errors.add(token)
+                errors.append(error)
     if errors:
-        raise RuntimeError(f"History requests failed for {len(errors)} markets; no snapshot written.")
+        raise RuntimeError(f"History requests failed for {len(errors)} markets; no snapshot written. First error: {errors[0]}")
 
     requested_et = snapshot.strftime("%Y-%m-%d %H:%M")
     requested_utc = snapshot.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")

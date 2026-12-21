@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20 11:05 UTC",
+  "updated": "2026-12-21 11:05 UTC",
   "teams": [
     {
       "id": "atl",
@@ -293,6 +293,7 @@
         "Braden Smith",
         "Obi Toppin",
         "Jarace Walker",
+        "Blake Wesley",
         "Ivica Zubac"
       ],
       "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/11/roster"
@@ -317,8 +318,7 @@
         "Jalen Pickett",
         "Kobe Sanders",
         "Max Strus",
-        "Keaton Wagler",
-        "Blake Wesley"
+        "Keaton Wagler"
       ],
       "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/12/roster"
     },
@@ -678,6 +678,7 @@
         "Jaden Bradley",
         "Allen Graves",
         "Trayce Jackson-Davis",
+        "Tyreke Key",
         "Kawhi Leonard",
         "Alijah Martin",
         "Kevin McCullar Jr.",
